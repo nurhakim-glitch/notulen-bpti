@@ -17,6 +17,7 @@ if (!$n) {
 $pStmt = $pdo->prepare('SELECT nama, jabatan, kehadiran FROM peserta WHERE notulen_id = ? ORDER BY id');
 $pStmt->execute([$id]);
 $peserta = $pStmt->fetchAll();
+$fotos = fetchFotos($id);
 
 function nl2p(?string $text): string
 {
@@ -94,6 +95,22 @@ renderHeader($n['judul'], $user);
 
     <h3>Tindak Lanjut</h3>
     <?= nl2p($n['tindak_lanjut']) ?>
+
+    <h3>Dokumentasi Foto</h3>
+    <div class="foto-grid foto-grid-view">
+        <?php for ($s = 1; $s <= FOTO_SLOTS; $s++):
+            $current = $fotos[$s] ?? null; ?>
+            <div class="foto-slot foto-slot-view">
+                <?php if ($current): ?>
+                    <a href="<?= e(fotoUrl($id, $current)) ?>" target="_blank" rel="noopener">
+                        <img src="<?= e(fotoUrl($id, $current)) ?>" alt="Foto <?= $s ?>">
+                    </a>
+                <?php else: ?>
+                    <span class="foto-placeholder">Foto <?= $s ?></span>
+                <?php endif; ?>
+            </div>
+        <?php endfor; ?>
+    </div>
 
     <footer class="doc-foot">
         <div>

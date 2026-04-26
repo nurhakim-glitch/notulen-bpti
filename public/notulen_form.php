@@ -14,6 +14,7 @@ $notulen = [
     'agenda' => '', 'pembahasan' => '', 'keputusan' => '', 'tindak_lanjut' => '', 'status' => 'draft',
 ];
 $peserta = [];
+$fotos = [];
 
 if ($isEdit) {
     $stmt = $pdo->prepare('SELECT * FROM notulen WHERE id = ?');
@@ -28,6 +29,7 @@ if ($isEdit) {
     $pStmt = $pdo->prepare('SELECT nama, jabatan, kehadiran FROM peserta WHERE notulen_id = ? ORDER BY id');
     $pStmt->execute([$id]);
     $peserta = $pStmt->fetchAll();
+    $fotos = fetchFotos($id);
 }
 
 $errors = [];
@@ -107,6 +109,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $pdo->commit();
+
+            for ($s = 1; $s <= FOTO_SLOTS; $s++) {
+                if (!empty($_POST['foto_remove'][$s])) {
+                    deleteFotoSlot($notulenId, $s);
+                }
+                if (!empty($_FILES['foto']['name'][$s])) {
+                    $file = [
+                        'name'     => $_FILES['foto']['name'][$s],
+                        'type'     => $_FILES['foto']['type'][$s],
+                        'tmp_name' => $_FILES['foto']['tmp_name'][$s],
+                        'error'    => $_FILES['foto']['error'][$s],
+                        'size'     => $_FILES['foto']['size'][$s],
+                    ];
+                    if ($err = saveFotoUpload($notulenId, $s, $file)) {
+                        flash('error', $err);
+                    }
+                }
+            }
             flash('success', $isEdit ? 'Notulen berhasil diperbarui.' : 'Notulen berhasil dibuat.');
             header('Location: ' . baseUrl('notulen_view.php?id=' . $notulenId));
             exit;
@@ -133,7 +153,7 @@ renderHeader($isEdit ? 'Edit Notulen' : 'Notulen Baru', $user);
     </div>
 <?php endif; ?>
 
-<form method="post" class="card form-grid" id="notulen-form">
+<form method="post" class="card form-grid" id="notulen-form" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
 
     <div class="full">
@@ -215,6 +235,34 @@ renderHeader($isEdit ? 'Edit Notulen' : 'Notulen Baru', $user);
                     <button type="button" class="btn btn-ghost btn-sm remove-peserta" aria-label="Hapus">×</button>
                 </div>
             <?php endforeach; ?>
+        </div>
+    </div>
+
+    <div class="full">
+        <div class="card-head">
+            <h3>Dokumentasi Foto</h3>
+            <span class="muted small">Maks. 5 MB per foto · JPG/PNG/WEBP/GIF</span>
+        </div>
+        <div class="foto-grid">
+            <?php for ($s = 1; $s <= FOTO_SLOTS; $s++):
+                $current = $fotos[$s] ?? null; ?>
+                <div class="foto-slot">
+                    <div class="foto-thumb">
+                        <?php if ($current && $isEdit): ?>
+                            <img src="<?= e(fotoUrl($id, $current)) ?>" alt="Foto <?= $s ?>">
+                        <?php else: ?>
+                            <span class="foto-placeholder">Foto <?= $s ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <input type="file" name="foto[<?= $s ?>]" accept="image/*">
+                    <?php if ($current && $isEdit): ?>
+                        <label class="foto-remove">
+                            <input type="checkbox" name="foto_remove[<?= $s ?>]" value="1">
+                            Hapus
+                        </label>
+                    <?php endif; ?>
+                </div>
+            <?php endfor; ?>
         </div>
     </div>
 

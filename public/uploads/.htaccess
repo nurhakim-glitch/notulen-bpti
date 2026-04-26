@@ -1,0 +1,5 @@
+# Allow direct access to uploaded images, but block PHP execution
+<FilesMatch "\.(php|phtml|phar|html|htm)$">
+    Require all denied
+</FilesMatch>
+Options -Indexes

@@ -316,6 +316,86 @@ textarea { resize: vertical; }
 }
 .sign-space { height: 70px; }
 
+/* Foto grid */
+.foto-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+}
+.foto-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #fafbfc;
+    border: 1px solid var(--c-border);
+    border-radius: 8px;
+    padding: 8px;
+}
+.foto-thumb {
+    aspect-ratio: 1 / 1;
+    background: #fff;
+    border: 1px dashed var(--c-border);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.foto-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.foto-placeholder {
+    color: var(--c-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+.foto-slot input[type="file"] {
+    width: 100%;
+    font-size: 0.78rem;
+    padding: 4px;
+    background: #fff;
+}
+.foto-remove {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--c-danger);
+    font-weight: 500;
+}
+.foto-remove input { width: auto; margin: 0; }
+
+.foto-grid-view .foto-slot {
+    padding: 4px;
+    background: #fff;
+}
+.foto-grid-view .foto-thumb,
+.foto-grid-view .foto-slot-view {
+    aspect-ratio: 1 / 1;
+    background: #fafbfc;
+    border: 1px solid var(--c-border);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.foto-grid-view .foto-slot-view img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+@media (max-width: 900px) {
+    .foto-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 480px) {
+    .foto-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
 /* Footer */
 .footer {
     border-top: 1px solid var(--c-border);
@@ -344,4 +424,6 @@ textarea { resize: vertical; }
     .notulen-doc h3 { color: #000; border-color: #000; }
     .badge-draft { border: 1px solid #92400e; }
     .badge-final { border: 1px solid #166534; }
+    .foto-grid { grid-template-columns: repeat(6, 1fr); page-break-inside: avoid; }
+    .foto-grid-view .foto-slot-view { border-color: #000; }
 }

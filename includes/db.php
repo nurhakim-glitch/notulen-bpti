@@ -26,7 +26,25 @@ function db(): PDO
         seedDefaultAdmin($pdo);
     }
 
+    runMigrations($pdo);
+
     return $pdo;
+}
+
+function runMigrations(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS foto (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            notulen_id INTEGER NOT NULL,
+            slot INTEGER NOT NULL,
+            filename TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(notulen_id, slot),
+            FOREIGN KEY (notulen_id) REFERENCES notulen(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_foto_notulen ON foto(notulen_id);
+    SQL);
 }
 
 function initializeSchema(PDO $pdo): void

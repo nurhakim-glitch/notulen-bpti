@@ -90,3 +90,77 @@ function e(?string $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+
+const FOTO_SLOTS = 6;
+const FOTO_MAX_BYTES = 5 * 1024 * 1024;
+const FOTO_ALLOWED_MIME = [
+    'image/jpeg' => 'jpg',
+    'image/png'  => 'png',
+    'image/webp' => 'webp',
+    'image/gif'  => 'gif',
+];
+
+function fotoDir(int $notulenId): string
+{
+    return BASE_PATH . '/public/uploads/notulen/' . $notulenId;
+}
+
+function fotoUrl(int $notulenId, string $filename): string
+{
+    return baseUrl('uploads/notulen/' . $notulenId . '/' . $filename);
+}
+
+function fetchFotos(int $notulenId): array
+{
+    $stmt = db()->prepare('SELECT slot, filename FROM foto WHERE notulen_id = ? ORDER BY slot');
+    $stmt->execute([$notulenId]);
+    $out = [];
+    foreach ($stmt->fetchAll() as $r) {
+        $out[(int) $r['slot']] = $r['filename'];
+    }
+    return $out;
+}
+
+function deleteFotoSlot(int $notulenId, int $slot): void
+{
+    $stmt = db()->prepare('SELECT filename FROM foto WHERE notulen_id = ? AND slot = ?');
+    $stmt->execute([$notulenId, $slot]);
+    $row = $stmt->fetch();
+    if ($row) {
+        $path = fotoDir($notulenId) . '/' . $row['filename'];
+        if (is_file($path)) @unlink($path);
+        $del = db()->prepare('DELETE FROM foto WHERE notulen_id = ? AND slot = ?');
+        $del->execute([$notulenId, $slot]);
+    }
+}
+
+function saveFotoUpload(int $notulenId, int $slot, array $file): ?string
+{
+    if (!isset($file['error']) || $file['error'] === UPLOAD_ERR_NO_FILE) return null;
+    if ($file['error'] !== UPLOAD_ERR_OK) return 'Gagal upload foto slot ' . $slot . '.';
+    if ($file['size'] > FOTO_MAX_BYTES) return 'Foto slot ' . $slot . ' lebih dari 5 MB.';
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($file['tmp_name']) ?: '';
+    if (!isset(FOTO_ALLOWED_MIME[$mime])) {
+        return 'Foto slot ' . $slot . ' bukan gambar yang valid (JPG/PNG/WEBP/GIF).';
+    }
+    $ext = FOTO_ALLOWED_MIME[$mime];
+
+    $dir = fotoDir($notulenId);
+    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+        return 'Tidak dapat membuat folder upload.';
+    }
+
+    deleteFotoSlot($notulenId, $slot);
+
+    $filename = sprintf('foto_%d_%s.%s', $slot, bin2hex(random_bytes(4)), $ext);
+    $dest = $dir . '/' . $filename;
+    if (!move_uploaded_file($file['tmp_name'], $dest)) {
+        return 'Gagal menyimpan foto slot ' . $slot . '.';
+    }
+
+    $ins = db()->prepare('INSERT INTO foto (notulen_id, slot, filename) VALUES (?, ?, ?)');
+    $ins->execute([$notulenId, $slot, $filename]);
+    return null;
+}
