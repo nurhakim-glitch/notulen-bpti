@@ -1,0 +1,11 @@
+data/*.sqlite
+data/*.sqlite-journal
+data/*.db
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

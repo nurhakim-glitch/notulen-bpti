@@ -1,0 +1,16 @@
+RewriteEngine On
+
+# Default to login if no file requested
+DirectoryIndex index.php login.php
+
+# Block direct access to data dir if misplaced
+<FilesMatch "\.(sqlite|db)$">
+    Require all denied
+</FilesMatch>
+
+# Security headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
